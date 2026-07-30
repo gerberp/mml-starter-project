@@ -2,6 +2,7 @@
   <body>
     <!-- Scene -->
     <m-light
+        id="dice-light"
         type="point"
         intensity="450"
         x="10"
@@ -55,6 +56,7 @@
     </m-model>
     <script>
       // Get elements
+      const diceLightElem = document.getElementById("dice-light");
       const uptimeLabelElem = document.getElementById("uptime-label");
       const connectedLabelElem = document.getElementById("connected-label");
       const yUpAnim = document.getElementById("y-up-anim");
@@ -77,6 +79,27 @@
         5: [0, 0, 90],
         6: [180, 0, 0],
       };
+      // Convert an HSL color to a "#rrggbb" hex string.
+      function hslToHex(h, s, l) {
+        s /= 100;
+        l /= 100;
+        const k = (n) => (n + h / 30) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = (n) => {
+          const color = l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+          return Math.round(255 * color)
+            .toString(16)
+            .padStart(2, "0");
+        };
+        return `#${f(0)}${f(8)}${f(4)}`;
+      }
+
+      // Pick a bright, saturated color at a random hue.
+      function getRandomDiceColor() {
+        const hue = Math.floor(Math.random() * 360);
+        return hslToHex(hue, 90, 60);
+      }
+
       function rollDice() {
         diceClickCount++;
         updateDiceClickCountLabel();
@@ -86,6 +109,9 @@
           return;
         }
         rollTime = t;
+        // The dice is a glb m-model, which cannot be tinted directly in MML.
+        // Recolor the point light on each roll so the dice visibly changes color.
+        diceLightElem.setAttribute("color", getRandomDiceColor());
         const oldRotation = rollMap[diceResult];
         diceResult = Math.floor(Math.random() * 6) + 1;
         const targetRotation = rollMap[diceResult];
