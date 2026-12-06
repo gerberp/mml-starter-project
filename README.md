@@ -33,14 +33,38 @@ pictured below:
 
 ## Running locally
 
-Making sure you have Node.js installed, run the following from the root of the repository:
+From the repository root, use the Node.js version in `.nvmrc` and install the locked dependencies.
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
-Once the server is running, open `http://localhost:8080` in your browser.
+| Preview | Browser | MML WebSocket | Scene file |
+| --- | --- | --- | --- |
+| Dice demonstration | [Open dice](http://localhost:8080/) | `ws://localhost:8080/` | [mml-document.html](src/mml-document.html) |
+| Otherside neon cave bedroom | [Open room](http://localhost:8080/room) | `ws://localhost:8080/room` | [neon-cave-room.html](src/neon-cave-room.html) |
+
+Open both previews in separate tabs. Click the die and check that the click counter advances.
+In the room, hold the mouse button and drag to look around. While holding it, use W/A/S/D to fly,
+Space to rise and left Shift to descend. Save an edit to the room scene to see it reload
+in the room tab while the dice session continues.
+
+The server defaults to port 8080. To use another port, set `PORT` before running `npm start`
+and use that port for both URLs. Leave `DISABLE_SERVER` unset when previewing the scenes.
+
+## Neon cave bedroom
+
+The room is a new reconstruction of the September 5 Otherside neon cave bedroom concept. Its
+layout, furnishings, and robot were modeled for this preview. The original MML and the reference
+named `Neon Cave Bedroom with MML Robot.png` were unavailable. This screenshot shows the running scene.
+
+![The room preview with a magenta-lit bed, a cyan-lit workstation and the MML robot](docs/neon-cave-preview.jpg)
+
+Edit `src/neon-cave-room.html` to adjust the lights or move the robot. The scene loads three local
+models from `assets/`. The cave shell is in `neon-cave.glb`, the bed and workstation are in
+`cave-furnishings.glb`, and the companion is in `mml-robot.glb`. Refresh the browser after
+replacing a model file.
 
 ## Sharing your creation
 

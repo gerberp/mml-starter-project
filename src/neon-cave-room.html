@@ -1,0 +1,15 @@
+<html>
+  <body>
+    <!-- The cave floor is at y=0. The open entrance faces +Z. -->
+    <m-model id="basalt-cave" src="/assets/neon-cave.glb" cast-shadows="false"></m-model>
+    <m-model id="bedroom" src="/assets/cave-furnishings.glb"></m-model>
+    <m-model id="mml-robot" src="/assets/mml-robot.glb" x="1.38" z="1.45" ry="-13"></m-model>
+
+    <!-- Warm light on the bed and robot, with cooler pools along the cave walls. -->
+    <m-light type="point" x="0.4" y="4.2" z="3.5" intensity="64" color="#ffe0cb"></m-light>
+    <m-light type="point" x="-3.3" y="3.3" z="-3.8" intensity="46" color="#fc70db"></m-light>
+    <m-light type="point" x="4.0" y="3.6" z="-2.4" intensity="55" color="#83e7ed"></m-light>
+    <m-light type="point" x="-3.8" y="3.0" z="3.6" intensity="35" color="#9a96ff"></m-light>
+    <m-light type="point" x="0.25" y="1.70" z="-2.6" intensity="4" color="#ffb979"></m-light>
+  </body>
+</html>

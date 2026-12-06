@@ -13,64 +13,70 @@ const dirname = url.fileURLToPath(new URL(".", import.meta.url));
 // Set up server port
 const port = process.env.PORT || 8080;
 
-// Resolve file path for DOM HTML
-const filePath = path.resolve(dirname, "./mml-document.html");
-
-// Function to read DOM file contents
-const getDomFileContents = () => fs.readFileSync(filePath, "utf8");
-
-// Function to get WebSocket URL
-const getWebsocketUrl = (req) =>
-  `${req.secure ? "wss" : "ws"}://${
-    req.headers["x-forwarded-host"] && req.headers["x-forwarded-port"]
-      ? `${req.headers["x-forwarded-host"]}:${req.headers["x-forwarded-port"].split(",")[0]}` // In case of Glitch hosting. See comment below.
-      : req.headers.host
-  }`;
-
-// x-forwarded-port is not standardized, and it could either be a port or a comma separated list of ports depending on the hosting platform
-
-// Initialize EditableNetworkedDOM
-const document = new EditableNetworkedDOM(
-  url.pathToFileURL(filePath).toString(),
-  LocalObservableDOMFactory,
-);
-document.load(getDomFileContents());
-
-// Watch for changes in the DOM file and reload
-chokidar.watch(filePath, {
-  awaitWriteFinish: {
-      stabilityThreshold: 100
-  }
-}).on("change", () => {
-  document.load(getDomFileContents());
-});
-
-// Enable WebSocket on Express app
 const { app } = enableWs(express());
 app.enable("trust proxy");
 
-// Handle document client connections
-app.ws("/", (ws) => {
-  document.addWebSocket(ws);
-  ws.on("close", () => {
-    document.removeWebSocket(ws);
+function serveScene(route, fileName, title) {
+  const filePath = path.resolve(dirname, fileName);
+  const scene = new EditableNetworkedDOM(url.pathToFileURL(filePath).href, LocalObservableDOMFactory);
+  const reload = () => scene.load(fs.readFileSync(filePath, "utf8"));
+  reload();
+  chokidar.watch(filePath, { awaitWriteFinish: { stabilityThreshold: 100 } }).on("change", reload);
+
+  app.ws(route, (ws) => {
+    scene.addWebSocket(ws);
+    ws.on("close", () => scene.removeWebSocket(ws));
   });
-});
 
-// Serve page
-app.get("/", (req, res) => {
-  if (process.env.DISABLE_SERVER === "true") {
-    res.send(`Please click the 'Fork' button to create your sandbox.`);
-    return;
-  }
+  app.get(route, (_req, res) => {
+    if (process.env.DISABLE_SERVER === "true") {
+      res.send(`Please click the 'Fork' button to create your sandbox.`);
+      return;
+    }
 
-  res.send(`
-    <html>
-      <script src="/client/index.js?websocketUrl=${getWebsocketUrl(req)}"></script>
-      <script src="/overlay/index.js"></script>
-    </html>
-`);
-});
+    res.send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>${title}</title>
+    <style>html, body { height: 100%; margin: 0; }</style>
+    <script>
+      // The preview and overlay share the public URL seen by the browser, including behind a proxy.
+      window.CLIENT_PATH = window.WEBSOCKET_PATH = "${route}";
+      const socketUrl = new URL(window.WEBSOCKET_PATH, location.origin);
+      socketUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      const clientUrl = new URL("/client/index.js", location.origin);
+      clientUrl.searchParams.set("websocketUrl", socketUrl.href);
+      if (window.CLIENT_PATH === "/room") {
+        clientUrl.searchParams.set("defineGlobals", "true");
+        window.addEventListener("DOMContentLoaded", () => {
+          // The client exposes its scene just before appending the renderer to the page.
+          const observer = new MutationObserver(() => {
+            const scene = window["mml-web-client"]?.mmlScene;
+            if (!scene) return;
+            observer.disconnect();
+            const camera = scene.getCamera();
+            camera.position.set(2.35, 2.9, 7.6);
+            camera.lookAt(-0.2, 1.6, -1.25);
+            camera.fov = 61;
+            camera.updateProjectionMatrix();
+          });
+          observer.observe(document.body, { childList: true });
+        });
+      }
+      const client = document.createElement("script");
+      client.src = clientUrl.href;
+      document.head.append(client);
+    </script>
+    <script src="/overlay/index.js"></script>
+  </head>
+  <body></body>
+</html>`);
+  });
+}
+
+serveScene("/", "mml-document.html", "MML Dice");
+serveScene("/room", "neon-cave-room.html", "Otherside Neon Cave Bedroom");
 
 // Serve mml-web-client
 app.use(
